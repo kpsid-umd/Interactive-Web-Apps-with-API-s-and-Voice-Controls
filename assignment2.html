@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+  <head>
+    <title>INST377-Home</title>
+    <link rel="stylesheet" href="assignment2.css" />
+    <script src="https://cdn.jsdelivr.net/npm/annyang@3/dist/annyang.iife.min.js"></script>
+  </head>
+
+  <body>
+    <header class="bar">
+      <h1>INST377-Activities</h1>
+    </header>
+    <nav id="main-nav">
+      <ul>
+        <li><a href="assignment2.html">Home</a></li>
+        <li><a href="stocks.html">Stocks</a></li>
+        <li><a href="dogs.html">Dogs</a></li>
+      </ul>
+    </nav>
+    <h2>These are some different activites we can try!</h2>
+    <div id="home-buttons">
+      <a href="stocks.html" class="button-85">Stocks</a>
+      <a href="dogs.html" class="button-85">Dogs</a>
+    </div>
+    <div id="quote-box">
+      <h2>Quote of the Page:</h2>
+      <p id="quote-text">Loading Quote...</p>
+      <p id="quote-author"></p>
+    </div>
+
+    <div id="audio-div">
+      <h2>In this Webpage, there are options to Navigate using Audio!</h2>
+      <p>Ensure your Mic is enabled to be able to use this feature</p>
+      <ul>
+        <li>
+          Hello
+          <ul>
+            <li>
+              Say: <strong>Hello to get alerted with Hello World!! </strong>
+            </li>
+          </ul>
+        </li>
+        <li>
+          Change the color to &lt;color&gt;
+          <ul>
+            <li>
+              Say:
+              <strong
+                >Change the background color of the page to
+                &lt;color&gt;</strong
+              >
+            </li>
+          </ul>
+        </li>
+        <li>
+          Navigate to &lt;page&gt;
+          <ul>
+            <li>Say: <strong>Navigate to "say page"</strong></li>
+          </ul>
+        </li>
+      </ul>
+      <div id="audio-buttons">
+        <button type="button" id="audio-on" class="button-73">
+          Turn on Audio
+        </button>
+        <button type="button" id="audio-off" class="button-73">
+          Turn off Audio
+        </button>
+      </div>
+    </div>
+    <script>
+      async function loadQuote() {
+        const res = await fetch("https://zenquotes.io/api/random");
+        const data = await res.json();
+        document.getElementById("quote-text").textContent = `"${data[0].q}" —`;
+        document.getElementById("quote-author").textContent = ` ${data[0].a}`;
+      }
+      loadQuote();
+      if (annyang.isSpeechRecognitionSupported()) {
+        const commands = {
+          hello: () => {
+            alert("Hello world!!!");
+          },
+          "change the background color of the page to *color": (color) => {
+            document.body.style.backgroundColor = color;
+          },
+          "navigate to *page": (page) => {
+            const pages = page.toLowerCase().trim();
+            if (pages == "home") window.location.href = "assignment2.html";
+            if (pages == "stocks") window.location.href = "stocks.html";
+            if (pages == "dogs") window.location.href = "dogs.html";
+          },
+        };
+        annyang.addCommands(commands);
+        document.getElementById("audio-on").onclick = () => annyang.start();
+        document.getElementById("audio-off").onclick = () => annyang.abort();
+      }
+    </script>
+  </body>
+</html>

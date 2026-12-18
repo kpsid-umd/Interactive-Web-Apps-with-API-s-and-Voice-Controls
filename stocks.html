@@ -1,0 +1,197 @@
+<!doctype html>
+<html>
+  <head>
+    <title>INST377-Stocks</title>
+    <link rel="stylesheet" href="assignment2.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/annyang@3/dist/annyang.iife.min.js"></script>
+  </head>
+
+  <body>
+    <header class="bar">
+      <h1>INST377-Stocks</h1>
+    </header>
+    <nav id="main-nav">
+      <ul>
+        <li><a href="assignment2.html">Home</a></li>
+        <li><a href="stocks.html">Stocks</a></li>
+        <li><a href="dogs.html">Dogs</a></li>
+      </ul>
+    </nav>
+    <h1>Let's chart some stocks!</h1>
+    <form name="stockLookup">
+      <div class="company">
+        <label for="name">Ticker Symbol:</label>
+        <input type="text" id="name" required /><br />
+      </div>
+      <div class="choice">
+        <label for="options">Your choice:</label>
+        <select name="options" id="days" required>
+          <option value="30">30 Days</option>
+          <option value="60">60 Days</option>
+          <option value="90">90 Days</option>
+        </select>
+      </div>
+      <br />
+      <button type="submit" class="button-85">Lookup!</button>
+    </form>
+    <canvas id="myChart"></canvas>
+    <h2>Top 5 Stocks</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>TICKER</th>
+          <th>COMMENT COUNT</th>
+          <th>SENTIMENT</th>
+        </tr>
+      </thead>
+      <tbody id="tablebody"></tbody>
+    </table>
+
+    <div id="audio-div">
+      <h2>In this Webpage, there are options to Navigate using Audio!</h2>
+      <p>Ensure your Mic is enabled to be able to use this feature</p>
+      <ul>
+        <li>
+          Hello
+          <ul>
+            <li>
+              Say: <strong>Hello to get alerted with Hello World!! </strong>
+            </li>
+          </ul>
+        </li>
+        <li>
+          Change the color to &lt;color&gt;
+          <ul>
+            <li>
+              Say:
+              <strong
+                >Change the background color of the page to
+                &lt;color&gt;</strong
+              >
+            </li>
+          </ul>
+        </li>
+        <li>
+          Navigate to &lt;page&gt;
+          <ul>
+            <li>Say: <strong>Navigate to said page</strong></li>
+          </ul>
+        </li>
+        <li>
+          Lookup &lt;stock&gt;
+          <ul>
+            <li>Say:<strong>Lookup MSFT</strong></li>
+          </ul>
+        </li>
+      </ul>
+      <div id="audio-buttons">
+        <button type="button" id="audio-on" class="button-73">
+          Turn on Audio
+        </button>
+        <button type="button" id="audio-off" class="button-73">
+          Turn off Audio
+        </button>
+      </div>
+    </div>
+    <script>
+      const POLYGON_KEY = "6S6xWAJlHxqpPrVT1ECANs8wzVUnL5sK";
+      let stockChart;
+
+      function formatYMD(dateObj) {
+        return dateObj.toISOString().split("T")[0];
+      }
+      async function fetchDisplayChart(tickerInput, daysInput) {
+        const ticker = (tickerInput || document.getElementById("name").value)
+          .trim()
+          .toUpperCase();
+        const days = Number(daysInput || document.getElementById("days").value);
+        if (!ticker) return;
+
+        const endDate = new Date();
+        const startDate = new Date();
+        startDate.setDate(endDate.getDate() - days);
+
+        const url = `https://api.massive.com/v2/aggs/ticker/${ticker}/range/1/day/${formatYMD(startDate)}/${formatYMD(endDate)}?adjusted=true&sort=asc&limit=120&apiKey=${POLYGON_KEY}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const labels = data.results.map((item) =>
+          new Date(item.t).toLocaleDateString(),
+        );
+        const closes = data.results.map((item) => item.c);
+
+        if (stockChart) {
+          stockChart.destroy();
+        }
+
+        const createChart = document.getElementById("myChart").getContext("2d");
+        stockChart = new Chart(createChart, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: `${ticker} Closing Price`,
+                data: closes,
+              },
+            ],
+          },
+        });
+      }
+      async function top5StocksLoad() {
+        const res = await fetch(
+          "https://apewisdom.io/api/v1.0/filter/all-stocks/page/1",
+        );
+        const data = await res.json();
+        const top5 = data.results.slice(0, 5);
+        const tbody = document.getElementById("tablebody");
+
+        top5.forEach((stock) => {
+          const tr = document.createElement("tr");
+          const sentiment =
+            stock.upvotes > 1
+              ? '<img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuUxg-W4_WIXb3xISLL4-eIgMk7d5q6i9Tqk87zkLOTA&s=10" alt="Bullish" width="100" height="80"/>'
+              : '<img src="https://static.vecteezy.com/system/resources/thumbnails/087/127/967/small/red-bear-market-economic-decline-concept-free-vector.jpg" alt="Bearish" />';
+
+          tr.innerHTML = `<td><a href="https://finance.yahoo.com/quote/${stock.ticker}">${stock.ticker}</a></td>
+            <td>${stock.mentions}</td>
+            <td>${sentiment}</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+      top5StocksLoad();
+
+      document.forms["stockLookup"].onsubmit = (e) => {
+        e.preventDefault();
+        fetchDisplayChart();
+      };
+
+      if (annyang.isSpeechRecognitionSupported()) {
+        const commands = {
+          hello: () => {
+            alert("Hello world!!!");
+          },
+          "change the background color of the page to *color": (color) => {
+            document.body.style.backgroundColor = color;
+          },
+          "navigate to *page": (page) => {
+            const pages = page.toLowerCase().trim();
+            if (pages == "home") window.location.href = "assignment2.html";
+            if (pages == "stocks") window.location.href = "stocks.html";
+            if (pages == "dogs") window.location.href = "dogs.html";
+          },
+          "lookup *stock": (stock) => {
+            const ticker = stock.trim().toUpperCase();
+            document.getElementById("name").value = ticker;
+            document.getElementById("days").value = "30";
+            fetchDisplayChart(ticker, 30);
+          },
+        };
+        annyang.addCommands(commands);
+        document.getElementById("audio-on").onclick = () => annyang.start();
+        document.getElementById("audio-off").onclick = () => annyang.abort();
+      }
+    </script>
+  </body>
+</html>

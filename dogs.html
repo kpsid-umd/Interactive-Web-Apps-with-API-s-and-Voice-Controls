@@ -1,0 +1,178 @@
+<!doctype html>
+<html>
+  <head>
+    <title>INST377-Dogs</title>
+    <link rel="stylesheet" href="assignment2.css" />
+    <script src="https://cdn.jsdelivr.net/npm/annyang@3/dist/annyang.iife.min.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>INST377-Dogs</h1>
+    </header>
+    <nav id="main-nav">
+      <ul>
+        <li><a href="assignment2.html">Home</a></li>
+        <li><a href="stocks.html">Stocks</a></li>
+        <li><a href="dogs.html">Dogs</a></li>
+      </ul>
+    </nav>
+    <p><strong>Doggies!: &#128054; </strong></p>
+    <div class="swiper" id="dog-carousel">
+      <div class="swiper-wrapper" id="dog-slides"></div>
+      <div class="swiper-button-prev"></div>
+      <div class="swiper-button-next"></div>
+      <div class="swiper-pagination"></div>
+    </div>
+    <div id="breed-buttons"></div>
+    <div id="breed-info"></div>
+
+    <div id="audio-div">
+      <h2>In this Webpage, there are options to Navigate using Audio!</h2>
+      <p>Ensure your Mic is enabled to be able to use this feature</p>
+      <ul>
+        <li>
+          Hello
+          <ul>
+            <li>
+              Say: <strong>Hello to get alerted with Hello World!! </strong>
+            </li>
+          </ul>
+        </li>
+        <li>
+          Change the color to &lt;color&gt;
+          <ul>
+            <li>
+              Say:
+              <strong
+                >Change the background color of the page to
+                &lt;color&gt;</strong
+              >
+            </li>
+          </ul>
+        </li>
+        <li>
+          Navigate to &lt;page&gt;
+          <ul>
+            <li>Say: <strong>Navigate to said page</strong></li>
+          </ul>
+        </li>
+        <li>
+          Load Dog Breed &lt; Dog Breed Name&gt;
+          <ul>
+            <li>Say:<strong>Load Dog Breed &lt; Dog Breed Name&gt;</strong></li>
+          </ul>
+        </li>
+      </ul>
+      <div id="audio-buttons">
+        <button type="button" id="audio-on" class="button-73">
+          Turn on Audio
+        </button>
+        <button type="button" id="audio-off" class="button-73">
+          Turn off Audio
+        </button>
+      </div>
+    </div>
+    <script>
+      async function loadRandomDogs() {
+        const res = await fetch("https://dog.ceo/api/breeds/image/random/10");
+        const data = await res.json();
+        const wrapper = document.getElementById("dog-slides");
+        wrapper.innerHTML = "";
+
+        data.message.forEach((imgUrl) => {
+          const slide = document.createElement("div");
+          slide.className = "swiper-slide";
+          slide.innerHTML = `<img src="${imgUrl}" alt="Random dog" />`;
+          wrapper.appendChild(slide);
+        });
+
+        new Swiper(".swiper", {
+          navigation: {
+            nextEl: ".swiper-button-next",
+            prevEl: ".swiper-button-prev",
+          },
+          pagination: {
+            el: ".swiper-pagination",
+            clickable: true,
+          },
+        });
+      }
+
+      async function loadBreedButtons() {
+        const res = await fetch(
+          "https://dogapi.dog/api/v2/breeds?page[size]=1000",
+        );
+        const json = await res.json();
+        const breeds = json.data || [];
+        const buttonContainer = document.getElementById("breed-buttons");
+        buttonContainer.innerHTML = "";
+
+        const randomBreeds = [...breeds]
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 10);
+
+        randomBreeds.forEach((breed) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = breed.attributes.name;
+          btn.className = "button-33";
+          btn.onclick = () => showBreedInfo(breed.attributes);
+          buttonContainer.appendChild(btn);
+        });
+      }
+
+      function showBreedInfo(breed) {
+        const infoDiv = document.getElementById("breed-info");
+        const minLife = breed.life?.min ?? "N/A";
+        const maxLife = breed.life?.max ?? "N/A";
+
+        infoDiv.innerHTML = `
+          <h2>${breed.name}</h2>
+          <p><strong>Description:</strong> ${breed.description || "N/A"}</p>
+          <p><strong>Min Life:</strong> ${minLife} years</p>
+          <p><strong>Max Life:</strong> ${maxLife} years</p>
+          `;
+        infoDiv.classList.add("has-info");
+      }
+      loadRandomDogs();
+      loadBreedButtons();
+      if (annyang.isSpeechRecognitionSupported()) {
+        const commands = {
+          hello: () => {
+            alert("Hello world!!!");
+          },
+          "change the background color of the page to *color": (color) => {
+            document.body.style.backgroundColor = color;
+          },
+          "navigate to *page": (page) => {
+            const pages = page.toLowerCase().trim();
+            if (pages == "home") window.location.href = "assignment2.html";
+            if (pages == "stocks") window.location.href = "stocks.html";
+            if (pages == "dogs") window.location.href = "dogs.html";
+          },
+          "load dog breed *breed": async (breedName) => {
+            const query = breedName.toLowerCase().trim();
+            const res = await fetch(
+              "https://dogapi.dog/api/v2/breeds?page[size]=1000",
+            );
+            const json = await res.json();
+            const match = json.data.find((b) =>
+              b.attributes.name.toLowerCase().includes(query),
+            );
+            if (match) {
+              showBreedInfo(match.attributes);
+            }
+          },
+        };
+        annyang.addCommands(commands);
+        document.getElementById("audio-on").onclick = () => annyang.start();
+        document.getElementById("audio-off").onclick = () => annyang.abort();
+      }
+    </script>
+  </body>
+</html>
